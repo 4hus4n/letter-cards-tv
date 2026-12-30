@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" id="themeColor" content="#FFE27A">
 <title>Little Letter Cards</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -438,7 +439,16 @@ html.tv,html.tv body{height:100%;overflow:hidden}
 
 @media (prefers-reduced-motion:reduce){
   .ob *,.bg i,.logo span,.letter .lt,.artbox .idlebob{animation:none!important}
+  .tvbg{display:none!important}
+  .tv .tile::before,.tv .tile .pic,.tv .ringname{animation:none!important}
 }
+/* mobile platform fixes */
+html,body{overscroll-behavior:none}
+@supports (height:100dvh){html:not(.tv),html:not(.tv) body{height:100dvh}}
+body{-webkit-touch-callout:none}
+.app{padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+button,[role="button"]{touch-action:manipulation}
+.home,.sheet{overscroll-behavior:contain}
 </style>
 
 </head>
@@ -1419,7 +1429,7 @@ function go(step){const n=DECKS[deckKey].items.length;idx=(idx+step+n)%n;pop(460
 // ================= screens =================
 function openDeck(key){
   if(!DECKS[key]){showHome();return}
-  deckKey=key;idx=0;stopAuto();document.body.dataset.deck=key;
+  deckKey=key;idx=0;stopAuto();document.body.dataset.deck=key;setThemeColor();
   $('home').hidden=true;$('deck').hidden=false;$('picker').hidden=true;
   $('deckName').textContent=DECKS[key].name;$('micBtn').hidden=!REC_CFG[key];$('nav').dir=DECKS[key].rtl?'rtl':'ltr';
   setBg();render(0);
@@ -1427,7 +1437,8 @@ function openDeck(key){
   setTimeout(()=>{if(deckKey===key&&idx===0)say(cardSpeech(DECKS[key].items[0]))},650);
   if(TV)setTimeout(()=>$('card').focus(),60);
 }
-function showHome(){const prevKey=deckKey;document.body.classList.remove('letteronly');stopAuto();if(TV)setTimeout(()=>{(document.querySelector(`.tile[data-go="${prevKey}"]`)||document.querySelector('.tile')).focus()},60);deckKey=null;delete document.body.dataset.deck;$('home').hidden=false;$('deck').hidden=true;$('picker').hidden=true;setBg()}
+function setThemeColor(){const m=document.getElementById('themeColor');if(m)requestAnimationFrame(()=>{const cs=getComputedStyle(document.body);m.content=(document.body.dataset.deck?cs.getPropertyValue('--deck'):cs.getPropertyValue('--home')).trim()||'#FFE27A'})}
+function showHome(){setTimeout(setThemeColor,0);const prevKey=deckKey;document.body.classList.remove('letteronly');stopAuto();if(TV)setTimeout(()=>{(document.querySelector(`.tile[data-go="${prevKey}"]`)||document.querySelector('.tile')).focus()},60);deckKey=null;delete document.body.dataset.deck;$('home').hidden=false;$('deck').hidden=true;$('picker').hidden=true;setBg()}
 document.querySelectorAll('[data-art]').forEach(el=>el.innerHTML=artSVG(el.dataset.art,el.dataset.arg?+el.dataset.arg:undefined));
 window.addEventListener('hashchange',()=>{const k=location.hash.slice(1);k&&DECKS[k]?openDeck(k):showHome()});
 function setHash(h){try{if(h)history.replaceState(null,'','#'+h);else history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
@@ -1641,7 +1652,7 @@ if(TV){
    const layout=()=>{const sz=tiles[0].offsetWidth;if(!sz)return;const W=$('home').clientWidth,H=$('home').clientHeight,cx=W/2,cy=H*.46,rx=W*.4,ry=H*.36;
      tiles.forEach((t,i)=>{const th=Math.PI/2-(i-ang)/N*2*Math.PI,x=cx+rx*Math.cos(th),y=cy+ry*Math.sin(th),d=(Math.sin(th)+1)/2,sc=.6+.62*d;
        t.style.transform=`translate(${(x-sz/2).toFixed(1)}px,${(y-sz/2).toFixed(1)}px) scale(${sc.toFixed(3)})`;t.style.zIndex=Math.round(10+d*90);t.style.opacity=(.5+.5*d).toFixed(2)})};
-   const anim=()=>{const df=target-ang;ang+=df*.14;if(Math.abs(df)<.003)ang=target;layout();raf=ang!==target?requestAnimationFrame(anim):0};
+   const anim=()=>{const df=target-ang;ang+=matchMedia('(prefers-reduced-motion: reduce)').matches?df:df*.14;if(Math.abs(df)<.003)ang=target;layout();raf=ang!==target?requestAnimationFrame(anim):0};
    const nameEl=$('ringName');
    const ringTo=i=>{$('home').scrollTop=0;document.scrollingElement.scrollTop=0;let d=((i-target)%N+N)%N;if(d>N/2)d-=N;target+=d;const moved=cur!==i;cur=i;if(!raf)raf=requestAnimationFrame(anim);
      const t=tiles[i];nameEl.textContent=t.querySelector('.t').textContent;nameEl.style.background=getComputedStyle(t).backgroundColor;
