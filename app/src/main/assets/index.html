@@ -1508,9 +1508,9 @@ function setBg(){const bg=$('bg');bg.innerHTML='';for(let i=0;i<14;i++){const s=
 
 // ================= render =================
 // Real animal videos: a short silent loop shown over the picture when a clip exists
-const VIDS={Crow:'vid/crow.mp4'};
+const VIDS={Crow:'vid/crow.mp4',Sun:'vid/solar-sun.mp4',Mercury:'vid/solar-mercury.mp4',Venus:'vid/solar-venus.mp4',Earth:'vid/solar-earth.mp4',Moon:'vid/solar-moon.mp4',Mars:'vid/solar-mars.mp4',Jupiter:'vid/solar-jupiter.mp4',Saturn:'vid/solar-saturn.mp4',Uranus:'vid/solar-uranus.mp4',Neptune:'vid/solar-neptune.mp4'};
 function showVid(it){const c=$('card');c.querySelectorAll('.avid').forEach(v=>{v.pause();v.remove()});c.classList.remove('vidon');$('art').style.visibility='';$('shadow').style.visibility='';
-  const f=deckKey==='animals'&&!reduce&&VIDS[it.glyph];if(!f)return;
+  const f=(deckKey==='animals'||deckKey==='solar')&&!reduce&&VIDS[it.glyph];if(!f)return;
   const v=document.createElement('video');v.className='avid';v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.preload='auto';v.src=f;
   v.addEventListener('playing',()=>{v.classList.add('on');c.classList.add('vidon');$('art').style.visibility='hidden';$('shadow').style.visibility='hidden'},{once:true});
   v.addEventListener('error',()=>v.remove(),{once:true});c.prepend(v);setTimeout(()=>v.play().catch(()=>{}),300)}
