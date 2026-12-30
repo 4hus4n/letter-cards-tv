@@ -444,9 +444,12 @@ html.tv,html.tv body{height:100%;overflow:hidden}
   .tv .tile::before,.tv .tile .pic,.tv .ringname{animation:none!important}
 }
 /* real animal videos */
-.avid{position:absolute;inset:4%;width:92%;height:92%;object-fit:cover;border-radius:12%;border:6px solid #fff;box-shadow:0 10px 30px rgba(43,35,64,.25);opacity:0;transform:scale(.9);transition:opacity .4s,transform .4s;background:#fff}
-.avid.on{opacity:1;transform:none}
-.tv .avid{border-width:.8vh}
+/* the video fills the coloured half circle of the card */
+.avid{position:absolute;z-index:0;left:-10%;right:-10%;bottom:-18%;width:120%;height:86%;object-fit:cover;border-radius:50% 50% 0 0;opacity:0;transition:opacity .5s;background:var(--deck-soft);pointer-events:none}
+.avid.on{opacity:1}
+.card.vidon::before{opacity:0}
+.card.vidon .word{box-shadow:0 5px 0 rgba(0,0,0,.15),0 8px 18px rgba(0,0,0,.25)}
+.tv .avid{left:50%;right:-12%;top:-14%;bottom:-14%;width:62%;height:128%;border-radius:50%}
 /* mobile platform fixes */
 html,body{overscroll-behavior:none}
 @supports (height:100dvh){html:not(.tv),html:not(.tv) body{height:100dvh}}
@@ -1387,11 +1390,11 @@ function setBg(){const bg=$('bg');bg.innerHTML='';for(let i=0;i<14;i++){const s=
 // ================= render =================
 // Real animal videos: a short silent loop shown over the picture when a clip exists
 const VIDS={Crow:'vid/crow.mp4'};
-function showVid(it){const w=$('wrap');w.querySelectorAll('video').forEach(v=>{v.pause();v.remove()});$('art').style.visibility='';$('shadow').style.visibility='';
+function showVid(it){const c=$('card');c.querySelectorAll('.avid').forEach(v=>{v.pause();v.remove()});c.classList.remove('vidon');$('art').style.visibility='';$('shadow').style.visibility='';
   const f=deckKey==='animals'&&!reduce&&VIDS[it.glyph];if(!f)return;
   const v=document.createElement('video');v.className='avid';v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.preload='auto';v.src=f;
-  v.addEventListener('playing',()=>{v.classList.add('on');$('art').style.visibility='hidden';$('shadow').style.visibility='hidden'},{once:true});
-  v.addEventListener('error',()=>v.remove(),{once:true});w.appendChild(v);setTimeout(()=>v.play().catch(()=>{}),300)}
+  v.addEventListener('playing',()=>{v.classList.add('on');c.classList.add('vidon');$('art').style.visibility='hidden';$('shadow').style.visibility='hidden'},{once:true});
+  v.addEventListener('error',()=>v.remove(),{once:true});c.prepend(v);setTimeout(()=>v.play().catch(()=>{}),300)}
 function render(dir=0){
   const d=DECKS[deckKey],it=d.items[idx],card=$('card');
   const fill=()=>{
