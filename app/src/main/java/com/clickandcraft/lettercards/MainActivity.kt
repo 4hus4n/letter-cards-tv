@@ -7,6 +7,9 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -31,10 +34,31 @@ import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
 
+    companion object { private const val IDLE_MS = 30 * 60_000L }
+
     private lateinit var web: WebView
     private var tts: TextToSpeech? = null
     @Volatile private var ttsReady = false
     private var pageReady = false
+    private var lastBackAt = 0L
+    private var lastInputAt = SystemClock.elapsedRealtime()
+    private var lastUpdateCheck = 0L
+    private val idle = Handler(Looper.getMainLooper())
+
+    // The screen stays on while the kids use the app, and may sleep after 30 minutes with no remote use
+    private val idleCheck = object : Runnable {
+        override fun run() {
+            if (SystemClock.elapsedRealtime() - lastInputAt > IDLE_MS) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            idle.postDelayed(this, 60_000)
+        }
+    }
+
+    private fun touched() {
+        lastInputAt = SystemClock.elapsedRealtime()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +79,7 @@ class MainActivity : Activity() {
             databaseEnabled = true
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
+            offscreenPreRaster = true   // smoother animations
             userAgentString = "$userAgentString LetterCardsTV/${BuildConfig.VERSION_NAME}"
         }
         web.webChromeClient = WebChromeClient()
@@ -68,6 +93,9 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = true
             }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
         }
         web.addJavascriptInterface(TtsBridge(), "AndroidTTS")
         setContentView(web)
@@ -85,8 +113,6 @@ class MainActivity : Activity() {
                 override fun onError(utteranceId: String?, errorCode: Int) { ttsDone(utteranceId) }
             })
         }
-
-        checkForUpdate()
     }
 
     private fun hideSystemUi() {
@@ -142,6 +168,7 @@ class MainActivity : Activity() {
             KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "MediaRewind"
             else -> null
         }
+        if (event.action == KeyEvent.ACTION_DOWN) touched()
         if (name != null && pageReady) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 val repeat = if (event.repeatCount > 0) "true" else "false"
@@ -156,7 +183,14 @@ class MainActivity : Activity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             web.evaluateJavascript("(window.tvBack&&window.tvBack())?'1':'0'") { v ->
-                if (v == null || !v.contains("1")) finish()
+                if (v != null && v.contains("1")) return@evaluateJavascript
+                // On the home screen: press Back twice to leave, so little hands don't exit by mistake
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastBackAt < 2500) finish()
+                else {
+                    lastBackAt = now
+                    Toast.makeText(this, "Press Back again to exit", Toast.LENGTH_SHORT).show()
+                }
             }
             return true
         }
@@ -165,6 +199,7 @@ class MainActivity : Activity() {
 
     // ---------- Self-update from GitHub Releases ----------
     private fun checkForUpdate() {
+        lastUpdateCheck = SystemClock.elapsedRealtime()
         thread {
             try {
                 val con = URL("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
@@ -266,6 +301,11 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
+        touched()
+        idle.removeCallbacks(idleCheck)
+        idle.postDelayed(idleCheck, 60_000)
+        // The TV often keeps the app open for days: look for updates again every 6 hours
+        if (lastUpdateCheck == 0L || SystemClock.elapsedRealtime() - lastUpdateCheck > 6 * 3600_000L) checkForUpdate()
         // After allowing installs in Settings, the cached update can be installed straight away
         val f = File(cacheDir, "update.apk")
         if (f.exists() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls())) {
@@ -278,12 +318,16 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        idle.removeCallbacks(idleCheck)
+        // Stop the voice and auto-play when the TV switches to another app
+        if (pageReady) web.evaluateJavascript("try{stopAuto();stopSpeech()}catch(e){}", null)
         web.onPause()
         tts?.stop()
         super.onPause()
     }
 
     override fun onDestroy() {
+        idle.removeCallbacksAndMessages(null)
         tts?.shutdown()
         web.destroy()
         super.onDestroy()

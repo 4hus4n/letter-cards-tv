@@ -8,12 +8,12 @@ val runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
     namespace = "com.clickandcraft.lettercards"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.clickandcraft.lettercards"
         minSdk = 21
-        targetSdk = 34
+        targetSdk = 35
         versionCode = runNumber
         versionName = "1.$runNumber"
         // GitHub repo the app checks for new releases (owner/name)
@@ -50,6 +50,6 @@ android {
 }
 
 dependencies {
-    implementation("androidx.webkit:webkit:1.11.0")
-    implementation("androidx.core:core:1.13.1")
+    implementation("androidx.webkit:webkit:1.12.1")
+    implementation("androidx.core:core:1.15.0")
 }
