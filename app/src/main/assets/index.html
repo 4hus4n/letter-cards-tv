@@ -443,6 +443,10 @@ html.tv,html.tv body{height:100%;overflow:hidden}
   .tvbg{display:none!important}
   .tv .tile::before,.tv .tile .pic,.tv .ringname{animation:none!important}
 }
+/* real animal videos */
+.avid{position:absolute;inset:4%;width:92%;height:92%;object-fit:cover;border-radius:12%;border:6px solid #fff;box-shadow:0 10px 30px rgba(43,35,64,.25);opacity:0;transform:scale(.9);transition:opacity .4s,transform .4s;background:#fff}
+.avid.on{opacity:1;transform:none}
+.tv .avid{border-width:.8vh}
 /* mobile platform fixes */
 html,body{overscroll-behavior:none}
 @supports (height:100dvh){html:not(.tv),html:not(.tv) body{height:100dvh}}
@@ -1381,6 +1385,13 @@ function setBg(){const bg=$('bg');bg.innerHTML='';for(let i=0;i<14;i++){const s=
   Object.assign(s.style,{width:z+'px',height:z+'px',left:(Math.random()*100-10)+'%',top:(Math.random()*100-10)+'%',animationDuration:(9+Math.random()*10)+'s',animationDelay:(-Math.random()*10)+'s'});bg.appendChild(s)}}
 
 // ================= render =================
+// Real animal videos: a short silent loop shown over the picture when a clip exists
+const VIDS={};
+function showVid(it){const w=$('wrap');w.querySelectorAll('video').forEach(v=>{v.pause();v.remove()});$('art').style.visibility='';$('shadow').style.visibility='';
+  const f=deckKey==='animals'&&!reduce&&VIDS[it.glyph];if(!f)return;
+  const v=document.createElement('video');v.className='avid';v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.preload='auto';v.src=f;
+  v.addEventListener('playing',()=>{v.classList.add('on');$('art').style.visibility='hidden';$('shadow').style.visibility='hidden'},{once:true});
+  v.addEventListener('error',()=>v.remove(),{once:true});w.appendChild(v);setTimeout(()=>v.play().catch(()=>{}),300)}
 function render(dir=0){
   const d=DECKS[deckKey],it=d.items[idx],card=$('card');
   const fill=()=>{
@@ -1402,7 +1413,7 @@ function render(dir=0){
       c.innerHTML=h;
       if(!reduce)c.querySelectorAll('button').forEach((b,i)=>b.animate([{transform:'scale(0) rotate(-60deg)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:420,delay:420+i*70,easing:'ease-out',fill:'backwards'}));
     }else{
-      $('countbox').hidden=true;$('artbox').hidden=false;$('art').innerHTML=artSVG(it.art,it.artArg);
+      $('countbox').hidden=true;$('artbox').hidden=false;$('art').innerHTML=artSVG(it.art,it.artArg);showVid(it);
       if(!reduce){$('wrap').animate([{transform:'scale(0) rotate(-25deg)'},{transform:'scale(1.15) rotate(8deg)',offset:.6},{transform:'scale(.95) rotate(-3deg)',offset:.8},{transform:'none'}],{duration:700,delay:380,easing:'ease-out',fill:'backwards'})}
     }
     if(!reduce){
@@ -1440,7 +1451,7 @@ function openDeck(key){
   if(TV)setTimeout(()=>$('card').focus(),60);
 }
 function setThemeColor(){const m=document.getElementById('themeColor');if(m)requestAnimationFrame(()=>{const cs=getComputedStyle(document.body);m.content=(document.body.dataset.deck?cs.getPropertyValue('--deck'):cs.getPropertyValue('--home')).trim()||'#FFE27A'})}
-function showHome(){setTimeout(setThemeColor,0);const prevKey=deckKey;document.body.classList.remove('letteronly');stopAuto();if(TV)setTimeout(()=>{(document.querySelector(`.tile[data-go="${prevKey}"]`)||document.querySelector('.tile')).focus()},60);deckKey=null;delete document.body.dataset.deck;$('home').hidden=false;$('deck').hidden=true;$('picker').hidden=true;setBg()}
+function showHome(){setTimeout(setThemeColor,0);document.querySelectorAll('.avid').forEach(v=>v.pause());const prevKey=deckKey;document.body.classList.remove('letteronly');stopAuto();if(TV)setTimeout(()=>{(document.querySelector(`.tile[data-go="${prevKey}"]`)||document.querySelector('.tile')).focus()},60);deckKey=null;delete document.body.dataset.deck;$('home').hidden=false;$('deck').hidden=true;$('picker').hidden=true;setBg()}
 document.querySelectorAll('[data-art]').forEach(el=>el.innerHTML=artSVG(el.dataset.art,el.dataset.arg?+el.dataset.arg:undefined));
 window.addEventListener('hashchange',()=>{const k=location.hash.slice(1);k&&DECKS[k]?openDeck(k):showHome()});
 function setHash(h){try{if(h)history.replaceState(null,'','#'+h);else history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
