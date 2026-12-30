@@ -1386,7 +1386,7 @@ function setBg(){const bg=$('bg');bg.innerHTML='';for(let i=0;i<14;i++){const s=
 
 // ================= render =================
 // Real animal videos: a short silent loop shown over the picture when a clip exists
-const VIDS={};
+const VIDS={Crow:'vid/crow.mp4'};
 function showVid(it){const w=$('wrap');w.querySelectorAll('video').forEach(v=>{v.pause();v.remove()});$('art').style.visibility='';$('shadow').style.visibility='';
   const f=deckKey==='animals'&&!reduce&&VIDS[it.glyph];if(!f)return;
   const v=document.createElement('video');v.className='avid';v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.preload='auto';v.src=f;
